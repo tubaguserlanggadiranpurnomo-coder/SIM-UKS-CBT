@@ -19,11 +19,13 @@
         }
         @layer components {
             .card { @apply bg-white rounded-2xl border border-slate-200/70 shadow-sm; }
-            .btn { @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition focus:outline-none focus:ring-4 disabled:opacity-50 cursor-pointer; }
-            .btn-primary { @apply btn bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-200 shadow-sm shadow-emerald-600/20; }
-            .btn-secondary { @apply btn bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 focus:ring-slate-100; }
-            .btn-danger { @apply btn bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-200; }
-            .btn-warning { @apply btn bg-amber-500 text-white hover:bg-amber-600 focus:ring-amber-200; }
+            .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-warning {
+                @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition focus:outline-none focus:ring-4 disabled:opacity-50 cursor-pointer;
+            }
+            .btn-primary { @apply bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-200 shadow-sm shadow-emerald-600/20; }
+            .btn-secondary { @apply bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 focus:ring-slate-100; }
+            .btn-danger { @apply bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-200; }
+            .btn-warning { @apply bg-amber-500 text-white hover:bg-amber-600 focus:ring-amber-200; }
             .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
             .input { @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 outline-none transition; }
             .label { @apply block text-sm font-semibold text-slate-700 mb-1.5; }
@@ -51,6 +53,7 @@
         ['title' => 'Inventaris Obat', 'items' => [
             ['Data Obat', 'petugas.obat.index', 'pill', 'petugas.obat.*', $navBadge['obat'] ?? 0],
             ['Transaksi Stok', 'petugas.transaksi.index', 'arrow-left-right', 'petugas.transaksi.*'],
+            ['Kotak P3K', 'petugas.p3k.index', 'briefcase-medical', 'petugas.p3k.*'],
         ]],
         ['title' => 'PMR', 'items' => [
             ['Pendaftaran', 'petugas.pmr.pendaftaran', 'user-plus', 'petugas.pmr.pendaftaran', $navBadge['pmr'] ?? 0],

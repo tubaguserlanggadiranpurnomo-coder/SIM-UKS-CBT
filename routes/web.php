@@ -70,12 +70,12 @@ Route::middleware(['auth', 'role:admin,petugas'])->prefix('petugas')->name('petu
     Route::resource('obat', ObatController::class)->except('show');
     Route::resource('siswa', SiswaController::class)->parameters(['siswa' => 'siswa']);
 
+    // Kotak P3K & alur rujukan (khusus petugas/admin)
+    Route::resource('p3k', P3kController::class)->except('show')->parameters(['p3k' => 'p3k']);
+
     // Transaksi stok obat
     Route::get('/transaksi-obat', [TransaksiObatController::class, 'index'])->name('transaksi.index');
     Route::post('/transaksi-obat', [TransaksiObatController::class, 'store'])->name('transaksi.store');
-
-    // Inventaris P3K & alur rujukan (khusus petugas/admin)
-    Route::resource('p3k', P3kController::class)->except('show')->parameters(['p3k' => 'p3k']);
 
     // PMR
     Route::get('/pmr/pendaftaran', [PmrController::class, 'pendaftaran'])->name('pmr.pendaftaran');

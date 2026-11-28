@@ -39,8 +39,14 @@ class DashboardController extends Controller
             ->orderBy('jam_jaga')
             ->get();
 
+        $totalSiswa = $stat->total_siswa ?? 0;
+        $totalObat = $stat->total_obat ?? 0;
+        $pendingCount = $stat->kunjungan_menunggu ?? 0;
+        $totalKunjungan = $stat->total_kunjungan ?? 0;
+
         return view('petugas.dashboard', compact(
-            'stat', 'grafik', 'perStatus', 'antrian', 'obatMenipis', 'obatKadaluarsa', 'agendaMendatang', 'jagaHariIni'
+            'stat', 'grafik', 'perStatus', 'antrian', 'obatMenipis', 'obatKadaluarsa', 'agendaMendatang', 'jagaHariIni',
+            'totalSiswa', 'totalObat', 'pendingCount', 'totalKunjungan'
         ));
     }
 
@@ -61,9 +67,10 @@ class DashboardController extends Controller
         $agendaSaya = $user->agenda()->pluck('agenda_kegiatan.id')->all();
 
         $pendaftaranPmr = $user->siswa?->pendaftaranPmr()->latest()->first();
+        $kunjungans = $kunjungan;
 
         return view('siswa.dashboard', compact(
-            'user', 'kunjungan', 'kunjunganAktif', 'totalKunjungan', 'agenda', 'agendaSaya', 'pendaftaranPmr'
+            'user', 'kunjungan', 'kunjungans', 'kunjunganAktif', 'totalKunjungan', 'agenda', 'agendaSaya', 'pendaftaranPmr'
         ));
     }
 }

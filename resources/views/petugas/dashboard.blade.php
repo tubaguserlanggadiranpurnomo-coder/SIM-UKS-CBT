@@ -1,109 +1,230 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Petugas - SIM UKS</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-slate-50 flex h-screen overflow-hidden">
-    
-    <!-- Sidebar -->
-    <div class="w-64 bg-emerald-900 text-white flex flex-col justify-between shadow-xl z-10">
-        <div>
-            <div class="p-6 border-b border-emerald-800">
-                <h2 class="text-2xl font-bold tracking-tight">SIM-UKS</h2>
-                <p class="text-emerald-300 text-sm mt-1">Panel Petugas</p>
-            </div>
-            <ul class="p-4 space-y-2">
-                <li>
-                    <a href="{{ route('petugas.dashboard') }}" class="block p-3 rounded-lg bg-emerald-800 font-semibold shadow">
-                        Dashboard Utama
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('petugas.kunjungan.index') }}" class="block p-3 rounded-lg hover:bg-emerald-800 transition duration-200">
-                        Validasi Kunjungan
-                    </a>
-                </li>
-                <li>
-                    <a href="{{ route('petugas.obat.index') }}" class="block p-3 rounded-lg hover:bg-emerald-800 transition duration-200">
-                        Data Master Obat
-                    </a>
-                </li>
-            </ul>
-        </div>
-        <div class="p-4 border-t border-emerald-800">
-            <form action="{{ route('logout') }}" method="POST">
-                @csrf
-                <button type="submit" class="w-full bg-rose-600 text-white p-3 rounded-lg font-bold hover:bg-rose-700 transition duration-200 shadow-md">
-                    Logout
-                </button>
-            </form>
-        </div>
+@extends('layouts.app')
+
+@section('title', 'Dashboard Petugas UKS')
+
+@section('content')
+<x-page-header title="Pusat Kendali UKS" subtitle="Selamat datang di SIM-UKS SMK Wikrama Bogor. Berikut adalah ringkasan hari ini.">
+    <div class="flex items-center gap-2">
+        <a href="{{ route('petugas.kunjungan.create') }}" class="btn btn-primary">
+            <i data-lucide="plus-circle" class="h-4 w-4"></i> Catat Kunjungan
+        </a>
+        <a href="{{ route('petugas.laporan.index') }}" class="btn btn-secondary">
+            <i data-lucide="file-bar-chart" class="h-4 w-4"></i> Laporan
+        </a>
     </div>
+</x-page-header>
 
-    <!-- Main Content -->
-    <div class="flex-1 p-8 overflow-y-auto">
-        
-        <!-- Header Section -->
-        <div class="mb-8">
-            <h1 class="text-3xl font-extrabold text-slate-800">Halo, {{ Auth::user()->name }}!</h1>
-            <p class="text-slate-500 mt-2 text-lg">Selamat datang di Pusat Kendali SIM-UKS. Berikut adalah ringkasan hari ini.</p>
-        </div>
-
-        <!-- Statistik Cards -->
-         <!-- Alert Stok Menipis -->
-        @if($obatMenipis->count() > 0)
-        <div class="bg-rose-50 border-l-4 border-rose-500 p-4 mb-8 rounded-r-xl shadow-sm">
-            <div class="flex items-center mb-2">
-                <svg class="w-6 h-6 text-rose-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                <h3 class="text-rose-800 font-bold text-lg">Peringatan: Stok Obat Menipis!</h3>
+{{-- Alert Stok Menipis & Kadaluarsa --}}
+@if($obatMenipis->isNotEmpty() || $obatKadaluarsa->isNotEmpty())
+    <div class="mb-6 space-y-3">
+        @if($obatMenipis->isNotEmpty())
+            <div class="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 text-amber-900 shadow-sm">
+                <div class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-700">
+                    <i data-lucide="alert-triangle" class="h-4 w-4"></i>
+                </div>
+                <div class="min-w-0 flex-1 text-xs">
+                    <p class="font-bold text-amber-800 text-sm">Peringatan: Stok Obat Menipis (≤10 unit)</p>
+                    <p class="mt-1 text-amber-700">
+                        {{ $obatMenipis->map(fn($o) => "{$o->nama_obat} ({$o->stok} {$o->satuan})")->join(', ') }}
+                    </p>
+                </div>
+                <a href="{{ route('petugas.obat.index', ['kondisi' => 'menipis']) }}" class="btn btn-warning btn-sm shrink-0">
+                    Lihat Obat
+                </a>
             </div>
-            <ul class="list-disc list-inside text-rose-700 ml-8">
-                @foreach($obatMenipis as $o)
-                    <li><strong>{{ $o->nama_obat }}</strong> tersisa {{ $o->stok }} unit.</li>
-                @endforeach
-            </ul>
-        </div>
         @endif
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-            
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-blue-500">
-                <h3 class="text-slate-400 text-sm font-bold uppercase tracking-wider mb-1">Total Siswa</h3>
-                <p class="text-4xl font-black text-slate-700">{{ $totalSiswa }}</p>
-            </div>
-            
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-amber-500">
-                <h3 class="text-slate-400 text-sm font-bold uppercase tracking-wider mb-1">Menunggu Validasi</h3>
-                <p class="text-4xl font-black text-amber-600">{{ $pendingCount }}</p>
-            </div>
-            
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-emerald-500">
-                <h3 class="text-slate-400 text-sm font-bold uppercase tracking-wider mb-1">Total Kunjungan</h3>
-                <p class="text-4xl font-black text-slate-700">{{ $totalKunjungan }}</p>
-            </div>
-            
-            <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 border-l-4 border-l-rose-500">
-                <h3 class="text-slate-400 text-sm font-bold uppercase tracking-wider mb-1">Jenis Obat</h3>
-                <p class="text-4xl font-black text-slate-700">{{ $totalObat }}</p>
-            </div>
 
-        </div>
-
-        <!-- Aksi Cepat -->
-        <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100">
-            <h2 class="text-xl font-bold text-slate-800 mb-6">Aksi Cepat</h2>
-            <div class="flex flex-wrap gap-4">
-                <a href="{{ route('petugas.kunjungan.index') }}" class="bg-emerald-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-emerald-700 transition shadow">
-                    Tinjau Pengajuan Masuk
-                </a>
-                <a href="{{ route('petugas.obat.index') }}" class="bg-slate-800 text-white px-6 py-3 rounded-lg font-semibold hover:bg-slate-900 transition shadow">
-                    Kelola Inventaris Obat
+        @if($obatKadaluarsa->isNotEmpty())
+            <div class="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 p-4 text-rose-900 shadow-sm">
+                <div class="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-700">
+                    <i data-lucide="alert-octagon" class="h-4 w-4"></i>
+                </div>
+                <div class="min-w-0 flex-1 text-xs">
+                    <p class="font-bold text-rose-800 text-sm">Peringatan: Obat Mendekati Masa Kadaluarsa (≤30 hari)</p>
+                    <p class="mt-1 text-rose-700">
+                        {{ $obatKadaluarsa->map(fn($o) => "{$o->nama_obat} (Exp: " . ($o->kadaluarsa?->format('d/m/Y') ?? '-') . ")")->join(', ') }}
+                    </p>
+                </div>
+                <a href="{{ route('petugas.obat.index', ['kondisi' => 'kadaluarsa']) }}" class="btn btn-danger btn-sm shrink-0">
+                    Kelola
                 </a>
             </div>
-        </div>
-
+        @endif
     </div>
-</body>
-</html>
+@endif
+
+{{-- Kartu Statistik Utama --}}
+<div class="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <x-stat-card label="Total Siswa" :value="$totalSiswa" icon="users" color="sky" hint="Terdaftar di sistem" :href="route('petugas.siswa.index')" />
+    <x-stat-card label="Menunggu Validasi" :value="$pendingCount" icon="clock" color="amber" hint="Antrean kunjungan masuk" :href="route('petugas.kunjungan.index', ['status' => 'Menunggu Validasi'])" />
+    <x-stat-card label="Total Kunjungan" :value="$totalKunjungan" icon="clipboard-list" color="emerald" hint="Rekam medis tercatat" :href="route('petugas.kunjungan.index')" />
+    <x-stat-card label="Inventaris Obat" :value="$totalObat" icon="pill" color="violet" hint="Jenis obat tersedia" :href="route('petugas.obat.index')" />
+</div>
+
+<div class="grid grid-cols-1 gap-6 lg:grid-cols-3 mb-8">
+    {{-- Antrean Kunjungan Menunggu Validasi --}}
+    <div class="lg:col-span-2">
+        <div class="card overflow-hidden">
+            <div class="flex items-center justify-between border-b border-slate-100 p-4">
+                <div class="flex items-center gap-2">
+                    <div class="grid h-8 w-8 place-items-center rounded-lg bg-amber-100 text-amber-700">
+                        <i data-lucide="user-check" class="h-4 w-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">Antrean Kunjungan Siswa</h3>
+                        <p class="text-xs text-slate-400">Menunggu validasi dan pemeriksaan petugas</p>
+                    </div>
+                </div>
+                <a href="{{ route('petugas.kunjungan.index', ['status' => 'Menunggu Validasi']) }}" class="text-xs font-semibold text-emerald-700 hover:underline">
+                    Lihat Semua &rarr;
+                </a>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="border-b border-slate-200 bg-slate-50/75 text-xs">
+                        <tr>
+                            <th class="th">Siswa</th>
+                            <th class="th">Waktu Pengajuan</th>
+                            <th class="th">Keluhan</th>
+                            <th class="th text-right">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs">
+                        @forelse($antrian as $a)
+                            <tr class="hover:bg-slate-50/50 transition">
+                                <td class="td font-medium text-slate-800">
+                                    <div class="flex items-center gap-2">
+                                        <div class="grid h-7 w-7 place-items-center rounded-lg bg-slate-100 font-bold text-[10px] text-slate-700">
+                                            {{ substr($a->user->name ?? 'S', 0, 2) }}
+                                        </div>
+                                        <div>
+                                            <p class="font-bold text-slate-800">{{ $a->user->name ?? '-' }}</p>
+                                            <p class="text-[11px] text-slate-400">{{ $a->user->siswa->rombel ?? '' }} · {{ $a->user->siswa->rayon ?? '' }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="td text-slate-500 whitespace-nowrap">
+                                    {{ ($a->date ?? $a->created_at)->diffForHumans() }}
+                                </td>
+                                <td class="td text-slate-700">
+                                    <p class="line-clamp-1 font-medium">{{ $a->keluhan }}</p>
+                                </td>
+                                <td class="td text-right whitespace-nowrap">
+                                    <a href="{{ route('petugas.kunjungan.show', $a) }}" class="btn btn-primary btn-sm py-1 px-2.5 text-xs">
+                                        <i data-lucide="stethoscope" class="h-3 w-3"></i> Periksa
+                                    </a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="py-10 text-center text-slate-400 text-xs">
+                                    <i data-lucide="check-circle" class="mx-auto h-8 w-8 text-emerald-500 mb-2"></i>
+                                    Tidak ada antrean kunjungan yang menunggu saat ini.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {{-- Statistik Grafik Kunjungan 7 Hari --}}
+        <div class="card p-6 mt-6">
+            <h3 class="text-sm font-bold text-slate-800 mb-1 flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="h-4 w-4 text-emerald-600"></i>
+                Grafik Kunjungan 7 Hari Terakhir
+            </h3>
+            <p class="text-xs text-slate-400 mb-6">Frekuensi kunjungan siswa ke ruang UKS per hari.</p>
+
+            <div class="flex items-end gap-3 h-44 pt-6 pb-2 border-b border-slate-100">
+                @php $maxVal = max(max($grafik['data'] ?? [1]), 1); @endphp
+                @foreach($grafik['data'] as $idx => $val)
+                    @php
+                        $heightPercent = ($val / $maxVal) * 100;
+                        $label = $grafik['labels'][$idx] ?? '';
+                    @endphp
+                    <div class="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                        <span class="text-[11px] font-bold text-slate-600 transition group-hover:text-emerald-700">{{ $val }}</span>
+                        <div class="w-full max-w-[36px] rounded-t-lg bg-emerald-500/80 group-hover:bg-emerald-600 transition-all duration-300" style="height: {{ max($heightPercent, 8) }}%;"></div>
+                        <span class="text-[10px] text-slate-400 font-medium truncate w-full text-center">{{ $label }}</span>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    </div>
+
+    {{-- Kolom Kanan: Jadwal Jaga PMR & Agenda Mendatang --}}
+    <div class="space-y-6">
+        {{-- Jadwal Jaga PMR Hari Ini --}}
+        <div class="card p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="shield-check" class="h-4 w-4 text-emerald-600"></i>
+                    <h4 class="text-sm font-bold text-slate-800">Petugas Jaga PMR Hari Ini</h4>
+                </div>
+                <span class="text-xs font-semibold text-emerald-700">{{ now()->locale('id')->dayName }}</span>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                @forelse($jagaHariIni as $jaga)
+                    <div class="flex items-center justify-between rounded-xl bg-slate-50 p-2.5 border border-slate-100">
+                        <div class="flex items-center gap-2.5">
+                            <div class="grid h-7 w-7 place-items-center rounded-lg bg-emerald-100 font-bold text-xs text-emerald-800">
+                                {{ substr($jaga->anggotaPmr->siswa->user->name ?? 'P', 0, 1) }}
+                            </div>
+                            <div>
+                                <p class="text-xs font-bold text-slate-800">{{ $jaga->anggotaPmr->siswa->user->name ?? '-' }}</p>
+                                <p class="text-[10px] text-slate-400">{{ $jaga->anggotaPmr->siswa->rombel ?? '' }} · {{ $jaga->anggotaPmr->jabatan }}</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200">
+                            {{ $jaga->jam_jaga }}
+                        </span>
+                    </div>
+                @empty
+                    <p class="py-4 text-center text-xs text-slate-400">Tidak ada jadwal jaga PMR hari ini.</p>
+                @endforelse
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 text-center">
+                <a href="{{ route('petugas.jadwal.index') }}" class="text-xs font-bold text-emerald-700 hover:underline">
+                    Kelola Seluruh Jadwal Jaga &rarr;
+                </a>
+            </div>
+        </div>
+
+        {{-- Agenda Kegiatan Mendatang --}}
+        <div class="card p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="calendar" class="h-4 w-4 text-emerald-600"></i>
+                    <h4 class="text-sm font-bold text-slate-800">Agenda UKS Mendatang</h4>
+                </div>
+                <a href="{{ route('petugas.agenda.create') }}" class="text-xs text-emerald-700 font-bold hover:underline">+ Baru</a>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                @forelse($agendaMendatang as $ag)
+                    <a href="{{ route('petugas.agenda.show', $ag) }}" class="block rounded-xl border border-slate-100 bg-slate-50/50 p-3 hover:border-emerald-200 hover:bg-emerald-50/20 transition">
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="font-bold text-emerald-700">{{ $ag->tanggal->translatedFormat('d F Y') }}</span>
+                            <span class="text-slate-400">{{ $ag->peserta_count }} Peserta</span>
+                        </div>
+                        <p class="font-bold text-slate-800 text-xs truncate">{{ $ag->nama_agenda }}</p>
+                        <p class="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1">
+                            <i data-lucide="map-pin" class="h-3 w-3"></i> {{ $ag->lokasi }}
+                        </p>
+                    </a>
+                @empty
+                    <p class="py-4 text-center text-xs text-slate-400">Belum ada agenda UKS mendatang.</p>
+                @endforelse
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 text-center">
+                <a href="{{ route('petugas.agenda.index') }}" class="text-xs font-bold text-emerald-700 hover:underline">
+                    Lihat Semua Agenda &rarr;
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
