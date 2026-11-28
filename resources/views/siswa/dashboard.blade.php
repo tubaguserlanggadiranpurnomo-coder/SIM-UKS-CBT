@@ -93,6 +93,14 @@
                                 {{ $pmr->jadwalJaga->map(fn($j) => "{$j->hari} ({$j->jam_jaga})")->join(', ') }}
                             </p>
                         @endif
+
+                        <form action="{{ route('switch-mode') }}" method="POST" class="mt-3 pt-2 border-t border-emerald-200/60">
+                            @csrf
+                            <input type="hidden" name="mode" value="petugas">
+                            <button type="submit" class="btn btn-primary btn-sm w-full text-xs">
+                                <i data-lucide="stethoscope" class="h-3.5 w-3.5"></i> Beralih ke Mode Petugas UKS
+                            </button>
+                        </form>
                     </div>
                 @elseif($pendaftaranPmr && $pendaftaranPmr->status === 'Menunggu')
                     <div class="rounded-xl bg-amber-50 p-3 border border-amber-200 text-xs text-amber-800">

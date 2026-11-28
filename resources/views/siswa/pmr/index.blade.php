@@ -34,6 +34,17 @@
                             <p class="font-bold text-sm">{{ $pmr->angkatan }}</p>
                         </div>
                     </div>
+
+                    <div class="mt-4 pt-3 border-t border-white/20">
+                        <form action="{{ route('switch-mode') }}" method="POST">
+                            @csrf
+                            <input type="hidden" name="mode" value="petugas">
+                            <button type="submit" class="w-full flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-emerald-800 shadow hover:bg-emerald-50 transition cursor-pointer">
+                                <i data-lucide="stethoscope" class="h-4 w-4 text-emerald-600"></i>
+                                Beralih ke Dashboard Petugas UKS
+                            </button>
+                        </form>
+                    </div>
                 </div>
 
                 @if($pmr->jadwalJaga->isNotEmpty())

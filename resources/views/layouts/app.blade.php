@@ -115,7 +115,17 @@
                 <div class="grid h-10 w-10 place-items-center rounded-full bg-emerald-400 font-bold text-emerald-950">{{ $u->inisial }}</div>
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-semibold text-white">{{ $u->name }}</p>
-                    <p class="text-xs capitalize text-emerald-200/80">{{ $u->role === 'petugas' ? 'Petugas UKS' : $u->role }}</p>
+                    <p class="text-xs text-emerald-200/80">
+                        @if($u->isPetugas())
+                            Petugas UKS
+                        @elseif($u->isAdmin())
+                            Administrator
+                        @elseif($u->isAnggotaPmr())
+                            {{ session('role_mode') === 'petugas' ? 'Petugas UKS (PMR)' : 'Siswa (Anggota PMR)' }}
+                        @else
+                            Siswa
+                        @endif
+                    </p>
                 </div>
             </div>
         </div>
@@ -131,6 +141,34 @@
                     <p class="hidden text-xs text-slate-500 sm:block">{{ now()->translatedFormat('l, d F Y') }}</p>
                 </div>
                 <div class="ml-auto flex items-center gap-2">
+                    {{-- Tombol Beralih Mode Petugas / Siswa khusus Anggota PMR --}}
+                    @if($u->isAnggotaPmr())
+                        @if(session('role_mode') === 'petugas')
+                            <div class="flex items-center gap-2">
+                                <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 border border-emerald-300">
+                                    <i data-lucide="stethoscope" class="h-3.5 w-3.5 text-emerald-600"></i> Piket PMR
+                                </span>
+                                <form action="{{ route('switch-mode') }}" method="POST" class="inline">
+                                    @csrf
+                                    <input type="hidden" name="mode" value="siswa">
+                                    <button type="submit" class="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 transition cursor-pointer" title="Kembali ke tampilan siswa">
+                                        <i data-lucide="repeat" class="h-3.5 w-3.5 text-emerald-600"></i>
+                                        <span class="hidden md:inline">Kembali ke</span> Mode Siswa
+                                    </button>
+                                </form>
+                            </div>
+                        @else
+                            <form action="{{ route('switch-mode') }}" method="POST" class="inline">
+                                @csrf
+                                <input type="hidden" name="mode" value="petugas">
+                                <button type="submit" class="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm shadow-emerald-700/20 hover:from-emerald-700 hover:to-teal-700 transition cursor-pointer" title="Beralih ke mode Petugas UKS untuk piket jaga">
+                                    <i data-lucide="stethoscope" class="h-3.5 w-3.5"></i>
+                                    <span class="hidden sm:inline">Piket UKS:</span> Mode Petugas
+                                </button>
+                            </form>
+                        @endif
+                    @endif
+
                     @if($isStaff && ($navBadge['kunjungan'] ?? 0) > 0)
                         <a href="{{ route('petugas.kunjungan.index', ['status' => 'Menunggu Validasi']) }}" class="relative rounded-xl p-2.5 text-slate-600 hover:bg-slate-100" title="Kunjungan menunggu">
                             <i data-lucide="bell" class="h-5 w-5"></i>
@@ -143,7 +181,17 @@
                             <span class="hidden text-sm font-semibold sm:block">{{ \Illuminate\Support\Str::words($u->name, 2, '') }}</span>
                             <i data-lucide="chevron-down" class="h-4 w-4 text-slate-400"></i>
                         </button>
-                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-52 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                        <div x-show="open" x-cloak x-transition class="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-xl">
+                            @if($u->isAnggotaPmr())
+                                <form action="{{ route('switch-mode') }}" method="POST">
+                                    @csrf
+                                    <input type="hidden" name="mode" value="{{ session('role_mode') === 'petugas' ? 'siswa' : 'petugas' }}">
+                                    <button type="submit" class="flex w-full items-center gap-2 px-4 py-2.5 text-xs font-bold {{ session('role_mode') === 'petugas' ? 'text-teal-700 hover:bg-teal-50' : 'text-emerald-700 hover:bg-emerald-50' }} border-b border-slate-100 transition cursor-pointer">
+                                        <i data-lucide="repeat" class="h-3.5 w-3.5"></i>
+                                        {{ session('role_mode') === 'petugas' ? 'Beralih ke Mode Siswa' : 'Beralih ke Mode Petugas UKS' }}
+                                    </button>
+                                </form>
+                            @endif
                             <a href="{{ route('profile.edit') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-slate-50"><i data-lucide="user-cog" class="h-4 w-4"></i> Profil Saya</a>
                             <form action="{{ route('logout') }}" method="POST">@csrf
                                 <button class="flex w-full items-center gap-2 px-4 py-2.5 text-sm text-rose-600 hover:bg-rose-50"><i data-lucide="log-out" class="h-4 w-4"></i> Keluar</button>

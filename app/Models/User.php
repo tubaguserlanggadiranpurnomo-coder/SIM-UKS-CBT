@@ -85,12 +85,57 @@ class User extends Authenticatable
 
     public function isStaff(): bool
     {
-        return in_array($this->role, [self::ROLE_ADMIN, self::ROLE_PETUGAS], true);
+        if (in_array($this->role, [self::ROLE_ADMIN, self::ROLE_PETUGAS], true)) {
+            return true;
+        }
+
+        return $this->isAnggotaPmr() && session('role_mode') === 'petugas';
+    }
+
+    /**
+     * Memeriksa apakah user merupakan siswa yang sudah resmi diterima di PMR.
+     */
+    public function isAnggotaPmr(): bool
+    {
+        if (! $this->isSiswa()) {
+            return false;
+        }
+
+        if ($this->relationLoaded('siswa')) {
+            $siswa = $this->siswa;
+            if (! $siswa) {
+                return false;
+            }
+
+            if ($siswa->relationLoaded('anggotaPmr')) {
+                return $siswa->anggotaPmr !== null;
+            }
+
+            return $siswa->anggotaPmr()->exists();
+        }
+
+        return $this->siswa()->whereHas('anggotaPmr')->exists();
+    }
+
+    /**
+     * Memeriksa apakah user dapat bertindak sebagai Petugas UKS.
+     */
+    public function canActAsPetugas(): bool
+    {
+        return $this->isPetugas() || $this->isAdmin() || $this->isAnggotaPmr();
     }
 
     public function dashboardRoute(): string
     {
-        return $this->isSiswa() ? 'siswa.dashboard' : 'petugas.dashboard';
+        if ($this->isAdmin() || $this->isPetugas()) {
+            return 'petugas.dashboard';
+        }
+
+        if ($this->isAnggotaPmr() && session('role_mode') === 'petugas') {
+            return 'petugas.dashboard';
+        }
+
+        return 'siswa.dashboard';
     }
 
     public function getInisialAttribute(): string

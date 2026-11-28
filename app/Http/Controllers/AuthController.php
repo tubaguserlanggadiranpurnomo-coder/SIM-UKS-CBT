@@ -137,4 +137,32 @@ class AuthController extends Controller
 
         return redirect()->route('login')->with('success', 'Anda telah keluar.');
     }
+
+    /**
+     * Beralih mode tampilan antara Siswa dan Petugas UKS bagi anggota PMR.
+     */
+    public function switchRoleMode(Request $request)
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        if (! $user->isAnggotaPmr()) {
+            return back()->with('error', 'Hanya siswa yang telah diterima sebagai anggota PMR yang dapat beralih ke Mode Petugas UKS.');
+        }
+
+        $target = $request->input('mode');
+        if (! in_array($target, ['petugas', 'siswa'], true)) {
+            $target = session('role_mode') === 'petugas' ? 'siswa' : 'petugas';
+        }
+
+        session(['role_mode' => $target]);
+
+        if ($target === 'petugas') {
+            return redirect()->route('petugas.dashboard')
+                ->with('success', 'Beralih ke Mode Petugas UKS (Piket PMR). Selamat bertugas!');
+        }
+
+        return redirect()->route('siswa.dashboard')
+            ->with('success', 'Kembali ke Mode Siswa.');
+    }
 }
