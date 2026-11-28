@@ -1,32 +1,107 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\ObatController;
-use App\Http\Controllers\KunjunganController;
+use App\Http\Controllers\Petugas\AgendaController;
+use App\Http\Controllers\Petugas\JadwalJagaController;
+use App\Http\Controllers\Petugas\KunjunganController;
+use App\Http\Controllers\Petugas\LaporanController;
+use App\Http\Controllers\Petugas\ObatController;
+use App\Http\Controllers\Petugas\PmrController;
+use App\Http\Controllers\Petugas\SiswaController;
+use App\Http\Controllers\Petugas\TransaksiObatController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Siswa;
+use App\Models\AgendaKegiatan;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () { return view('welcome'); });
+Route::get('/', function () {
+    $agenda = AgendaKegiatan::whereDate('tanggal', '>=', today())->orderBy('tanggal')->take(3)->get();
 
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
-Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    return view('welcome', compact('agenda'));
+})->name('home');
 
-// Group Route untuk SISWA
-Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'indexSiswa'])->name('dashboard');
-    Route::post('/kunjungan', [KunjunganController::class, 'store'])->name('kunjungan.store');
+/* ================= AUTH ================= */
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register']);
+});
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/dashboard', fn () => redirect()->route(auth()->user()->dashboardRoute()))->name('dashboard');
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profil/password', [ProfileController::class, 'password'])->name('profile.password');
 });
 
-// Group Route untuk PETUGAS UKS
-Route::middleware(['auth', 'role:petugas'])->prefix('petugas')->name('petugas.')->group(function () {
+/* ================= SISWA ================= */
+Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'indexSiswa'])->name('dashboard');
+
+    Route::get('/kunjungan', [Siswa\KunjunganController::class, 'index'])->name('kunjungan.index');
+    Route::post('/kunjungan', [Siswa\KunjunganController::class, 'store'])->name('kunjungan.store');
+    Route::get('/kunjungan/{kunjungan}', [Siswa\KunjunganController::class, 'show'])->name('kunjungan.show');
+    Route::delete('/kunjungan/{kunjungan}', [Siswa\KunjunganController::class, 'batal'])->name('kunjungan.batal');
+
+    Route::get('/pmr', [Siswa\PmrController::class, 'index'])->name('pmr.index');
+    Route::post('/pmr/daftar', [Siswa\PmrController::class, 'daftar'])->name('pmr.daftar');
+
+    Route::get('/agenda', [Siswa\AgendaController::class, 'index'])->name('agenda.index');
+    Route::post('/agenda/{agenda}/ikut', [Siswa\AgendaController::class, 'ikut'])->name('agenda.ikut');
+    Route::delete('/agenda/{agenda}/batal', [Siswa\AgendaController::class, 'batal'])->name('agenda.batal');
+});
+
+/* ================= PETUGAS UKS & ADMIN ================= */
+Route::middleware(['auth', 'role:admin,petugas'])->prefix('petugas')->name('petugas.')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'indexPetugas'])->name('dashboard');
-    Route::get('/kunjungan', [KunjunganController::class, 'indexPetugas'])->name('kunjungan.index');
-    Route::put('/kunjungan/{kunjungan}', [KunjunganController::class, 'update'])->name('kunjungan.update');
-    Route::get('/kunjungan/{id}/cetak', [KunjunganController::class, 'cetak'])->name('kunjungan.cetak');
-    
-    // CRUD Obat Master
-    Route::resource('obat', ObatController::class);
+
+    // Kunjungan & rekam medis
+    Route::get('/kunjungan/{kunjungan}/cetak', [KunjunganController::class, 'cetak'])->name('kunjungan.cetak');
+    Route::patch('/kunjungan/{kunjungan}/status', [KunjunganController::class, 'updateStatus'])->name('kunjungan.status');
+    Route::delete('/kunjungan/{kunjungan}/obat/{detail}', [KunjunganController::class, 'hapusObat'])->name('kunjungan.obat.hapus');
+    Route::resource('kunjungan', KunjunganController::class)->except('edit');
+
+    // Data master
+    Route::resource('obat', ObatController::class)->except('show');
+    Route::resource('siswa', SiswaController::class)->parameters(['siswa' => 'siswa']);
+
+    // Transaksi stok obat
+    Route::get('/transaksi-obat', [TransaksiObatController::class, 'index'])->name('transaksi.index');
+    Route::post('/transaksi-obat', [TransaksiObatController::class, 'store'])->name('transaksi.store');
+
+    // PMR
+    Route::get('/pmr/pendaftaran', [PmrController::class, 'pendaftaran'])->name('pmr.pendaftaran');
+    Route::post('/pmr/pendaftaran/{pendaftaran}/terima', [PmrController::class, 'terima'])->name('pmr.terima');
+    Route::post('/pmr/pendaftaran/{pendaftaran}/tolak', [PmrController::class, 'tolak'])->name('pmr.tolak');
+    Route::get('/pmr/anggota', [PmrController::class, 'anggota'])->name('pmr.anggota');
+    Route::put('/pmr/anggota/{anggota}', [PmrController::class, 'updateAnggota'])->name('pmr.anggota.update');
+    Route::delete('/pmr/anggota/{anggota}', [PmrController::class, 'destroyAnggota'])->name('pmr.anggota.destroy');
+
+    Route::resource('jadwal', JadwalJagaController::class)->only(['index', 'store', 'update', 'destroy']);
+
+    // Agenda kegiatan
+    Route::resource('agenda', AgendaController::class)->parameters(['agenda' => 'agenda']);
+    Route::post('/agenda/{agenda}/peserta', [AgendaController::class, 'tambahPeserta'])->name('agenda.peserta.tambah');
+    Route::put('/agenda/{agenda}/kehadiran', [AgendaController::class, 'kehadiran'])->name('agenda.kehadiran');
+    Route::delete('/agenda/{agenda}/peserta/{peserta}', [AgendaController::class, 'hapusPeserta'])->name('agenda.peserta.hapus');
+
+    // Laporan & export
+    Route::prefix('laporan')->name('laporan.')->controller(LaporanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/kunjungan/excel', 'kunjunganExcel')->name('kunjungan.excel');
+        Route::get('/kunjungan/pdf', 'kunjunganPdf')->name('kunjungan.pdf');
+        Route::get('/obat/excel', 'obatExcel')->name('obat.excel');
+        Route::get('/obat/pdf', 'obatPdf')->name('obat.pdf');
+        Route::get('/transaksi/excel', 'transaksiExcel')->name('transaksi.excel');
+        Route::get('/transaksi/pdf', 'transaksiPdf')->name('transaksi.pdf');
+    });
+});
+
+/* ================= ADMIN ONLY ================= */
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::resource('users', UserController::class)->except('show');
 });

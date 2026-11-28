@@ -17,7 +17,7 @@ return new class extends Migration
         $table->string('email')->unique();
         $table->timestamp('email_verified_at')->nullable();
         $table->string('password');
-        $table->enum('role', ['siswa', 'petugas'])->default('siswa'); // Multi-Role
+        $table->string('role', 20)->default('siswa'); // Multi-Role: admin, petugas, siswa
         $table->rememberToken();
         $table->timestamps();
     });

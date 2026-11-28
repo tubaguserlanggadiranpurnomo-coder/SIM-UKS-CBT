@@ -1,67 +1,68 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - SIM UKS</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-slate-100 flex items-center justify-center min-h-screen">
-    <div class="bg-white p-8 rounded-xl shadow-md w-96">
-        <h2 class="text-2xl font-bold mb-6 text-center text-emerald-700">Register Akun SIM-UKS</h2>
-        
-        <!-- Menampilkan Pesan Error Validasi -->
-        @if ($errors->any())
-            <div class="bg-red-100 text-red-700 p-3 rounded mb-4 text-sm">
-                <ul class="list-disc list-inside">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
+@extends('layouts.guest')
+@section('title', 'Daftar Akun Siswa')
+@section('width', 'max-w-xl')
 
-        <form action="{{ route('register') }}" method="POST">
-            @csrf
-            
-            <div class="mb-4">
-                <label class="block text-sm font-medium mb-1 text-slate-700">Nama Lengkap</label>
-                <input type="text" name="name" value="{{ old('name') }}" required 
-                    class="w-full border border-slate-300 rounded p-2 focus:ring focus:ring-emerald-300 focus:outline-none">
-            </div>
-            
-            <div class="mb-4">
-                <label class="block text-sm font-medium mb-1 text-slate-700">Email</label>
-                <input type="email" name="email" value="{{ old('email') }}" required 
-                    class="w-full border border-slate-300 rounded p-2 focus:ring focus:ring-emerald-300 focus:outline-none">
-            </div>
-            
-            <div class="mb-4">
-                <label class="block text-sm font-medium mb-1 text-slate-700">Password</label>
-                <input type="password" name="password" required 
-                    class="w-full border border-slate-300 rounded p-2 focus:ring focus:ring-emerald-300 focus:outline-none"
-                    placeholder="Minimal 6 karakter">
-            </div>
+@section('content')
+    <h1 class="text-3xl font-extrabold tracking-tight text-slate-800">Daftar Akun Siswa</h1>
+    <p class="mt-2 text-slate-500">Lengkapi data diri untuk menggunakan layanan UKS.</p>
 
-            <!-- Pilihan Role Akses -->
-            <div class="mb-6">
-                <label class="block text-sm font-medium mb-1 text-slate-700">Daftar Sebagai</label>
-                <select name="role" required class="w-full border border-slate-300 rounded p-2 focus:ring focus:ring-emerald-300 focus:outline-none bg-white">
-                    <option value="" disabled selected>-- Pilih Peran --</option>
-                    <option value="siswa" {{ old('role') == 'siswa' ? 'selected' : '' }}>Siswa</option>
-                    <option value="petugas" {{ old('role') == 'petugas' ? 'selected' : '' }}>Petugas UKS</option>
-                </select>
-            </div>
-            
-            <button type="submit" class="w-full bg-emerald-600 text-white p-2 rounded font-bold hover:bg-emerald-700 transition duration-200">
-                Register
+    @if($errors->any())
+        <div class="mt-6 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+            <ul class="list-inside list-disc">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>
+        </div>
+    @endif
+
+    <form action="{{ route('register') }}" method="POST" class="mt-8" x-data="{ step: {{ $errors->hasAny(['nis', 'rayon', 'rombel', 'jenis_kelamin', 'golongan_darah']) ? 2 : 1 }} }">
+        @csrf
+        <div class="mb-6 flex items-center gap-3 text-sm font-semibold">
+            <button type="button" @click="step=1" class="flex items-center gap-2" :class="step===1 ? 'text-emerald-700' : 'text-slate-400'">
+                <span class="grid h-7 w-7 place-items-center rounded-full" :class="step===1 ? 'bg-emerald-600 text-white' : 'bg-emerald-100 text-emerald-700'">1</span> Akun
             </button>
-        </form>
-        
-        <p class="mt-4 text-sm text-center text-slate-600">
-            Sudah punya akun? 
-            <a href="{{ route('login') }}" class="text-emerald-600 font-semibold hover:underline">Login di sini</a>
-        </p>
-    </div>
-</body>
-</html>
+            <div class="h-px flex-1 bg-slate-200"></div>
+            <button type="button" @click="step=2" class="flex items-center gap-2" :class="step===2 ? 'text-emerald-700' : 'text-slate-400'">
+                <span class="grid h-7 w-7 place-items-center rounded-full" :class="step===2 ? 'bg-emerald-600 text-white' : 'bg-slate-100'">2</span> Data Siswa
+            </button>
+        </div>
+
+        <div x-show="step===1" class="space-y-4">
+            <div><label class="label">Nama Lengkap</label><input name="name" value="{{ old('name') }}" required class="input" placeholder="Nama sesuai data sekolah"></div>
+            <div><label class="label">Email</label><input type="email" name="email" value="{{ old('email') }}" required class="input" placeholder="nama@email.com"></div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div><label class="label">Password</label><input type="password" name="password" required minlength="6" class="input" placeholder="Min. 6 karakter"></div>
+                <div><label class="label">Ulangi Password</label><input type="password" name="password_confirmation" required class="input"></div>
+            </div>
+            <button type="button" @click="if ([...$el.parentElement.querySelectorAll('input')].every(i => i.reportValidity())) step=2" class="w-full rounded-xl bg-emerald-600 py-3 font-bold text-white hover:bg-emerald-700">Lanjut →</button>
+        </div>
+
+        <div x-show="step===2" x-cloak class="space-y-4">
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div><label class="label">NIS</label><input name="nis" value="{{ old('nis') }}" required class="input" placeholder="Contoh: 12309876"></div>
+                <div><label class="label">Jenis Kelamin</label>
+                    <select name="jenis_kelamin" required class="input">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['Laki-laki', 'Perempuan'] as $jk)<option @selected(old('jenis_kelamin') === $jk)>{{ $jk }}</option>@endforeach
+                    </select>
+                </div>
+                <div><label class="label">Rombel</label><input name="rombel" value="{{ old('rombel') }}" required class="input" placeholder="Contoh: PPLG XI-3"></div>
+                <div><label class="label">Rayon</label><input name="rayon" value="{{ old('rayon') }}" required class="input" placeholder="Contoh: Cicurug 5"></div>
+                <div class="sm:col-span-2"><label class="label">Golongan Darah <span class="font-normal text-slate-400">(opsional)</span></label>
+                    <div class="grid grid-cols-5 gap-2">
+                        @foreach(['A', 'B', 'AB', 'O', ''] as $gd)
+                            <label class="cursor-pointer">
+                                <input type="radio" name="golongan_darah" value="{{ $gd }}" class="peer sr-only" @checked(old('golongan_darah', '') === $gd)>
+                                <span class="block rounded-xl border border-slate-200 py-2.5 text-center text-sm font-semibold text-slate-600 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700">{{ $gd ?: 'Tidak tahu' }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+            <div class="flex gap-3">
+                <button type="button" @click="step=1" class="rounded-xl border border-slate-200 px-5 py-3 font-semibold text-slate-600 hover:bg-slate-50">← Kembali</button>
+                <button type="submit" class="flex-1 rounded-xl bg-emerald-600 py-3 font-bold text-white shadow-lg shadow-emerald-600/30 hover:bg-emerald-700">Daftar Sekarang</button>
+            </div>
+        </div>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-slate-500">Sudah punya akun? <a href="{{ route('login') }}" class="font-semibold text-emerald-600 hover:underline">Masuk di sini</a></p>
+    <p class="mt-2 text-center text-xs text-slate-400">Akun petugas UKS dibuat oleh admin.</p>
+@endsection

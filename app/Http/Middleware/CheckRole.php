@@ -1,22 +1,29 @@
 <?php
 
-
 namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Middleware multi-role.
+ * Contoh pemakaian: ->middleware('role:admin,petugas')
+ */
 class CheckRole
 {
-    public function handle(Request $request, Closure $next, string $role): Response
+    public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        // Menggunakan $request->user() untuk mengecek apakah user login
-        // sekaligus mengambil data user saat ini
-        if ($request->user() && $request->user()->role === $role) {
-            return $next($request);
+        $user = $request->user();
+
+        if (! $user) {
+            return redirect()->route('login');
         }
 
-        abort(403, 'Unauthorized action.');
+        if (! in_array($user->role, $roles, true)) {
+            abort(403, 'Anda tidak memiliki akses ke halaman ini.');
+        }
+
+        return $next($request);
     }
 }
