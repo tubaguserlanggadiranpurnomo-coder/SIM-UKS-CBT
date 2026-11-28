@@ -66,6 +66,7 @@ class KunjunganController extends Controller
 
         $kunjungan = Kunjungan::create([
             'user_id' => $data['user_id'],
+            'petugas_id' => auth()->id(), // fitur khusus petugas: pencatatan pemeriksa
             'keluhan' => $data['keluhan'],
             'date' => $data['date'] ?? now(),
             'status' => 'Diperiksa',
@@ -124,6 +125,7 @@ class KunjunganController extends Controller
                     'status' => $data['status'],
                     'diagnosa' => $data['diagnosa'] ?? null,
                     'tindakan' => $data['tindakan'] ?? null,
+                    'petugas_id' => $kunjungan->petugas_id ?? auth()->id(),
                 ]);
 
                 foreach ($items as $item) {
@@ -153,7 +155,10 @@ class KunjunganController extends Controller
     public function updateStatus(Request $request, Kunjungan $kunjungan)
     {
         $request->validate(['status' => ['required', Rule::in(Kunjungan::STATUS)]]);
-        $kunjungan->update(['status' => $request->status]);
+        $kunjungan->update([
+            'status' => $request->status,
+            'petugas_id' => $kunjungan->petugas_id ?? auth()->id(),
+        ]);
 
         return back()->with('success', "Status kunjungan {$kunjungan->user->name} diubah menjadi {$request->status}.");
     }

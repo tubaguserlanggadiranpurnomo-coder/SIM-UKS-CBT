@@ -43,11 +43,19 @@ class AuthController extends Controller
     }
 
     /**
-     * Registrasi siswa: menyimpan ke 2 tabel (users & siswa)
-     * menggunakan DB Transaction agar data hanya tersimpan jika keduanya berhasil.
+     * Registrasi multi-role:
+     * - siswa   : tersimpan ke 2 tabel (users & siswa) via DB Transaction.
+     * - petugas : tersimpan ke tabel users saja (role petugas), akses dashboard khusus petugas.
+     *             Dilindungi kode pendaftaran (config 'uks.kode_pendaftaran').
      */
     public function register(Request $request)
     {
+        $role = $request->input('role', User::ROLE_SISWA);
+
+        if ($role === User::ROLE_PETUGAS) {
+            return $this->registerPetugas($request);
+        }
+
         $data = $request->validate([
             'name' => 'required|string|max:100',
             'email' => 'required|email|unique:users,email',
@@ -83,6 +91,42 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->route('siswa.dashboard')->with('success', 'Registrasi berhasil! Selamat datang di SIM-UKS.');
+    }
+
+    /**
+     * Registrasi mandiri Petugas UKS dengan kode pendaftaran.
+     * Role admin tetap hanya bisa dibuat melalui panel admin (admin/users).
+     */
+    private function registerPetugas(Request $request)
+    {
+        $data = $request->validate([
+            'name' => 'required|string|max:100',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6|confirmed',
+            'no_hp' => ['nullable', 'regex:/^08[0-9]{8,12}$/'],
+            'kode_pendaftaran' => [
+                'required',
+                function ($attribute, $value, $fail) {
+                    if (! hash_equals((string) config('uks.kode_pendaftaran'), (string) $value)) {
+                        $fail('Kode pendaftaran petugas tidak valid. Hubungi admin UKS untuk mendapatkan kode.');
+                    }
+                },
+            ],
+        ]);
+
+        $user = User::create([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => Hash::make($data['password']),
+            'role' => User::ROLE_PETUGAS,
+            'no_hp' => $data['no_hp'] ?: null,
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        return redirect()->route('petugas.dashboard')
+            ->with('success', 'Registrasi petugas berhasil! Anda kini dapat mengakses seluruh fitur khusus Petugas UKS.');
     }
 
     public function logout(Request $request)

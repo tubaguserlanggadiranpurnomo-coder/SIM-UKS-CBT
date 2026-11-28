@@ -21,7 +21,7 @@ class User extends Authenticatable
 
     public const ROLES = [self::ROLE_ADMIN, self::ROLE_PETUGAS, self::ROLE_SISWA];
 
-    protected $fillable = ['name', 'email', 'password', 'role'];
+    protected $fillable = ['name', 'email', 'password', 'role', 'no_hp'];
 
     protected $hidden = ['password', 'remember_token'];
 
@@ -38,6 +38,15 @@ class User extends Authenticatable
     public function siswa(): HasOne
     {
         return $this->hasOne(Siswa::class);
+    }
+
+    /**
+     * Riwayat kunjungan yang divalidasi / diperiksa oleh petugas ini.
+     * Hanya relevan untuk role admin & petugas (fitur khusus).
+     */
+    public function kunjunganDiperiksa(): HasMany
+    {
+        return $this->hasMany(Kunjungan::class, 'petugas_id');
     }
 
     public function kunjungan(): HasMany
