@@ -11,7 +11,7 @@ class Kunjungan extends Model
 {
     protected $table = 'kunjungan';
 
-    protected $fillable = ['user_id', 'keluhan', 'diagnosa', 'tindakan', 'status', 'date'];
+    protected $fillable = ['user_id', 'petugas_id', 'keluhan', 'diagnosa', 'tindakan', 'status', 'date'];
 
     public const STATUS = ['Menunggu Validasi', 'Diperiksa', 'Istirahat', 'Dipulangkan', 'Selesai'];
 
@@ -31,6 +31,14 @@ class Kunjungan extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Petugas UKS yang memvalidasi / memeriksa (khusus panel petugas).
+     */
+    public function petugas(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'petugas_id');
     }
 
     public function detailObat(): HasMany

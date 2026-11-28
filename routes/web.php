@@ -8,6 +8,7 @@ use App\Http\Controllers\Petugas\JadwalJagaController;
 use App\Http\Controllers\Petugas\KunjunganController;
 use App\Http\Controllers\Petugas\LaporanController;
 use App\Http\Controllers\Petugas\ObatController;
+use App\Http\Controllers\Petugas\P3kController;
 use App\Http\Controllers\Petugas\PmrController;
 use App\Http\Controllers\Petugas\SiswaController;
 use App\Http\Controllers\Petugas\TransaksiObatController;
@@ -72,6 +73,9 @@ Route::middleware(['auth', 'role:admin,petugas'])->prefix('petugas')->name('petu
     // Transaksi stok obat
     Route::get('/transaksi-obat', [TransaksiObatController::class, 'index'])->name('transaksi.index');
     Route::post('/transaksi-obat', [TransaksiObatController::class, 'store'])->name('transaksi.store');
+
+    // Inventaris P3K & alur rujukan (khusus petugas/admin)
+    Route::resource('p3k', P3kController::class)->except('show')->parameters(['p3k' => 'p3k']);
 
     // PMR
     Route::get('/pmr/pendaftaran', [PmrController::class, 'pendaftaran'])->name('pmr.pendaftaran');
